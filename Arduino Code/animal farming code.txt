@@ -1,0 +1,163 @@
+#include <LiquidCrystal.h>
+LiquidCrystal lcd(13, 12, 11, 10, 9, 8);
+#include <DHT.h>
+// Define the DHT11 pin and type
+#define DHTPIN 9       // Pin where the DHT11 data is connected
+#define DHTTYPE DHT11  // Define the type of DHT sensor (DHT11)
+// Initialize the DHT sensor
+DHT dht(DHTPIN, DHTTYPE);
+#define soil 2
+#define ldr 3
+#define switch 4
+#define pir 5
+#define pump 6
+#define buz 7
+#define led 8
+const int trigPin = A0;  // Trigger pin
+const int echoPin = A1;  // Echo pin
+long duration;
+int distance;
+unsigned int Stat, i = 0;  //us1,AQI1,ECO21,TVOC1;
+char x, st;
+// Variables to store the pH reading and the raw sensor value
+void setup() {
+  Serial.begin(9600);
+  lcd.begin(16, 2);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Animal farming");
+  lcd.setCursor(0, 1);
+  lcd.print("monitoring using iot");
+  delay(1000);
+  pinMode(soil, INPUT);
+  pinMode(ldr, INPUT);
+  pinMode(switch, INPUT);
+  pinMode(pir, INPUT);
+  pinMode(pump, OUTPUT);
+  digitalWrite(pump, LOW);
+  pinMode(led, OUTPUT);
+  digitalWrite(led, LOW);
+  pinMode(buz, OUTPUT);
+  digitalWrite(buz, LOW);
+  UCSR0B = (1 << RXEN0) | (1 << TXEN0);
+  pinMode(7, INPUT_PULLUP);
+  delay(500);
+}
+void loop() {
+  digitalWrite(trigPin, LOW);
+  delay(2000);
+  digitalWrite(trigPin, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(trigPin, LOW);
+  duration = pulseIn(echoPin, HIGH);
+  distance = duration * 0.0344 / 2;  // Speed of sound = 0.0344 cm/us
+  Serial.print("Distance: ");
+  Serial.print(distance);
+  Serial.println(" cm");
+  delay(500);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("distance:");
+  lcd.print(distance);
+  delay(1000);
+  IOT();
+  delay(1000);
+
+  int a = digitalRead(soil);
+  Serial.print("soil: ");
+  Serial.println(a);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("soil :");
+  lcd.print(a);
+  delay(1000);
+  if (a == 0) 
+  {
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("pump on");
+    digitalWrite(pump, HIGH);
+    delay(1000);
+    IOT();
+    delay(1000);
+  } 
+  else
+   {
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print("pump off");
+    digitalWrite(pump, LOW);
+    delay(1000);
+  }
+
+  int b = digitalRead(ldr);
+  Serial.print("ldr:");
+  Serial.println(b);
+  delay(1000);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("ldr :");
+  lcd.print(b);
+  delay(1000);
+  IOT();
+  delay(1000);
+
+  int c = digitalRead(switch);
+  Serial.print("switch:");
+  Serial.println(c);
+  delay(1000);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("switch :");
+  lcd.print(c);
+  delay(1000);
+
+  int d = digitalRead(pir);
+  Serial.print("pir:");
+  Serial.println(d);
+  delay(1000);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("pir :");
+  lcd.print(d);
+  delay(1000);
+  IOT();
+  delay(1000);
+
+  // Read humidity and temperature
+  float humidity = dht.readHumidity();
+  float temperature = dht.readTemperature();  // Temperature in Celsius
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("temperature:");
+  lcd.print(temperature);
+  delay(1000);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("humidity:");
+  lcd.print(humidity);
+  delay(1000);
+}
+void IOT() {
+  for (i = 0; i < 3; i++) {
+    Serial.print("sensornewgsm.php?client=iot2k24094&s1=alert");
+
+
+    Serial.print("&s2=NA&s3=NA&s4=NA&s5=NA&sms=YES&msg=detection happened#");
+    delay(4000);
+  }
+}
+void USART_Transmit(unsigned char data) {
+  /* Wait for empty transmit buffer */
+  while (!(UCSR0A & (1 << UDRE0)))
+    ;
+  /* Put data into buffer, sends the data */
+  UDR0 = data;
+}
+unsigned char USART_Receive(void) {
+  /* Wait for data to be received */
+  while (!(UCSR0A & (1 << RXC0)))
+    ;
+  /* Get and return received data from buffer */
+  return UDR0;
+}
